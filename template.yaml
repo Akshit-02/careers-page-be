@@ -1,0 +1,85 @@
+AWSTemplateFormatVersion: "2010-09-09"
+Transform: AWS::Serverless-2016-10-31
+Description: >
+  Careers Page Backend
+
+Globals:
+  Function:
+    Timeout: 900
+
+Parameters:
+  Environment:
+    Type: String
+    Default: dev
+  StackName:
+    Type: String
+    Default: careers-page-dev
+
+Resources:
+  LambdaRole:
+    Type: AWS::IAM::Role
+    Properties:
+      RoleName: !Sub "${StackName}-lambda-role"
+      AssumeRolePolicyDocument:
+        Version: "2012-10-17"
+        Statement:
+          - Effect: Allow
+            Principal:
+              Service: lambda.amazonaws.com
+            Action: sts:AssumeRole
+      ManagedPolicyArns:
+        - arn:aws:iam::aws:policy/service-role/AWSLambdaBasicExecutionRole
+        - arn:aws:iam::aws:policy/AmazonDynamoDBFullAccess
+        - arn:aws:iam::aws:policy/AmazonS3FullAccess
+    UpdateReplacePolicy: Delete
+    DeletionPolicy: Delete
+
+  S3Bucket:
+    Type: AWS::Serverless::Application
+    Properties:
+      Location: ./s3/template.yaml
+      Parameters:
+        Environment: !Ref Environment
+        StackName: !Ref StackName
+
+  DynamoDB:
+    Type: AWS::Serverless::Application
+    Properties:
+      Location: ./dynamodb/template.yaml
+      Parameters:
+        Environment: !Ref Environment
+        StackName: !Ref StackName
+
+  Cognito:
+    Type: AWS::Serverless::Application
+    Properties:
+      Location: ./cognito/template.yaml
+      Parameters:
+        Environment: !Ref Environment
+        StackName: !Ref StackName
+        LambdaRoleArn: !GetAtt LambdaRole.Arn
+        CompanyTableName: !GetAtt DynamoDB.Outputs.CompanyTableName
+        ThemeSettingsTableName: !GetAtt DynamoDB.Outputs.ThemeSettingsTableName
+        CareersPageSectionsTableName: !GetAtt DynamoDB.Outputs.CareersPageSectionsTableName
+        CareersPageSectionContentTableName: !GetAtt DynamoDB.Outputs.CareersPageSectionContentTableName
+
+  AppSync:
+    Type: AWS::Serverless::Application
+    Properties:
+      Location: ./appsync/template.yaml
+      Parameters:
+        Environment: !Ref Environment
+        StackName: !Ref StackName
+        MediaAssetsBucketName: !GetAtt S3Bucket.Outputs.MediaAssetsBucketName
+        CompanyUserPoolId: !GetAtt Cognito.Outputs.CompanyUserPoolId
+        LambdaRoleArn: !GetAtt LambdaRole.Arn
+        CompanyTableName: !GetAtt DynamoDB.Outputs.CompanyTableName
+        CompanyTableArn: !GetAtt DynamoDB.Outputs.CompanyTableArn
+        JobsTableName: !GetAtt DynamoDB.Outputs.JobsTableName
+        JobsTableArn: !GetAtt DynamoDB.Outputs.JobsTableArn
+        ThemeSettingsTableName: !GetAtt DynamoDB.Outputs.ThemeSettingsTableName
+        ThemeSettingsTableArn: !GetAtt DynamoDB.Outputs.ThemeSettingsTableArn
+        CareersPageSectionsTableName: !GetAtt DynamoDB.Outputs.CareersPageSectionsTableName
+        CareersPageSectionsTableArn: !GetAtt DynamoDB.Outputs.CareersPageSectionsTableArn
+        CareersPageSectionContentTableName: !GetAtt DynamoDB.Outputs.CareersPageSectionContentTableName
+        CareersPageSectionContentTableArn: !GetAtt DynamoDB.Outputs.CareersPageSectionContentTableArn

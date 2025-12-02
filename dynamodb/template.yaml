@@ -1,0 +1,188 @@
+AWSTemplateFormatVersion: "2010-09-09"
+Transform: AWS::Serverless-2016-10-31
+Description: DynamoDB resources for Careers Page Backend
+
+Parameters:
+  Environment:
+    Type: String
+    Default: dev
+  StackName:
+    Type: String
+    Default: careers-page-dev
+
+Globals:
+  Function:
+    Runtime: nodejs22.x
+    Timeout: 900
+    Environment:
+      Variables:
+        ENVIRONMENT: !Ref Environment
+        STACK_NAME: !Ref StackName
+
+Resources:
+  CompanyTable:
+    Type: AWS::DynamoDB::Table
+    Properties:
+      TableName: !Sub "${StackName}-company"
+      AttributeDefinitions:
+        - AttributeName: id
+          AttributeType: S
+        - AttributeName: slug
+          AttributeType: S
+        - AttributeName: createdAt
+          AttributeType: S
+      KeySchema:
+        - AttributeName: id
+          KeyType: HASH
+      GlobalSecondaryIndexes:
+        - IndexName: companyBySlug
+          KeySchema:
+            - AttributeName: slug
+              KeyType: HASH
+            - AttributeName: createdAt
+              KeyType: RANGE
+          Projection:
+            ProjectionType: ALL
+      BillingMode: PAY_PER_REQUEST
+    UpdateReplacePolicy: Delete
+    DeletionPolicy: Delete
+
+  JobsTable:
+    Type: AWS::DynamoDB::Table
+    Properties:
+      TableName: !Sub "${StackName}-jobs"
+      AttributeDefinitions:
+        - AttributeName: id
+          AttributeType: S
+        - AttributeName: companyId
+          AttributeType: S
+        - AttributeName: createdAt
+          AttributeType: S
+      KeySchema:
+        - AttributeName: id
+          KeyType: HASH
+      GlobalSecondaryIndexes:
+        - IndexName: jobsByCompanyId
+          KeySchema:
+            - AttributeName: companyId
+              KeyType: HASH
+            - AttributeName: createdAt
+              KeyType: RANGE
+          Projection:
+            ProjectionType: ALL
+      BillingMode: PAY_PER_REQUEST
+    UpdateReplacePolicy: Delete
+    DeletionPolicy: Delete
+
+  ThemeSettingsTable:
+    Type: AWS::DynamoDB::Table
+    Properties:
+      TableName: !Sub "${StackName}-theme-settings"
+      AttributeDefinitions:
+        - AttributeName: id
+          AttributeType: S
+        - AttributeName: companyId
+          AttributeType: S
+        - AttributeName: createdAt
+          AttributeType: S
+      KeySchema:
+        - AttributeName: id
+          KeyType: HASH
+      GlobalSecondaryIndexes:
+        - IndexName: themeSettingsByCompanyId
+          KeySchema:
+            - AttributeName: companyId
+              KeyType: HASH
+            - AttributeName: createdAt
+              KeyType: RANGE
+          Projection:
+            ProjectionType: ALL
+      BillingMode: PAY_PER_REQUEST
+    UpdateReplacePolicy: Delete
+    DeletionPolicy: Delete
+
+  CareersPageSectionsTable:
+    Type: AWS::DynamoDB::Table
+    Properties:
+      TableName: !Sub "${StackName}-careers-page-sections"
+      AttributeDefinitions:
+        - AttributeName: id
+          AttributeType: S
+        - AttributeName: companyId
+          AttributeType: S
+        - AttributeName: order
+          AttributeType: N
+      KeySchema:
+        - AttributeName: id
+          KeyType: HASH
+      GlobalSecondaryIndexes:
+        - IndexName: careersPageSectionsByCompanyId
+          KeySchema:
+            - AttributeName: companyId
+              KeyType: HASH
+            - AttributeName: order
+              KeyType: RANGE
+          Projection:
+            ProjectionType: ALL
+      BillingMode: PAY_PER_REQUEST
+    UpdateReplacePolicy: Delete
+    DeletionPolicy: Delete
+
+  CareersPageSectionContentTable:
+    Type: AWS::DynamoDB::Table
+    Properties:
+      TableName: !Sub "${StackName}-careers-page-section-content"
+      AttributeDefinitions:
+        - AttributeName: id
+          AttributeType: S
+        - AttributeName: sectionId
+          AttributeType: S
+        - AttributeName: createdAt
+          AttributeType: S
+      KeySchema:
+        - AttributeName: id
+          KeyType: HASH
+      GlobalSecondaryIndexes:
+        - IndexName: careersPageSectionContentBySectionId
+          KeySchema:
+            - AttributeName: sectionId
+              KeyType: HASH
+            - AttributeName: createdAt
+              KeyType: RANGE
+          Projection:
+            ProjectionType: ALL
+      BillingMode: PAY_PER_REQUEST
+    UpdateReplacePolicy: Delete
+    DeletionPolicy: Delete
+
+Outputs:
+  CompanyTableName:
+    Description: "Name of the Company table"
+    Value: !Ref CompanyTable
+  CompanyTableArn:
+    Description: "ARN of the Company table"
+    Value: !GetAtt CompanyTable.Arn
+  JobsTableName:
+    Description: "Name of the Jobs table"
+    Value: !Ref JobsTable
+  JobsTableArn:
+    Description: "ARN of the Jobs table"
+    Value: !GetAtt JobsTable.Arn
+  ThemeSettingsTableName:
+    Description: "Name of the Theme Settings table"
+    Value: !Ref ThemeSettingsTable
+  ThemeSettingsTableArn:
+    Description: "ARN of the Theme Settings table"
+    Value: !GetAtt ThemeSettingsTable.Arn
+  CareersPageSectionsTableName:
+    Description: "Name of the Careers Page Sections table"
+    Value: !Ref CareersPageSectionsTable
+  CareersPageSectionsTableArn:
+    Description: "ARN of the Careers Page Sections table"
+    Value: !GetAtt CareersPageSectionsTable.Arn
+  CareersPageSectionContentTableName:
+    Description: "Name of the Careers Page Section Content table"
+    Value: !Ref CareersPageSectionContentTable
+  CareersPageSectionContentTableArn:
+    Description: "ARN of the Careers Page Section Content table"
+    Value: !GetAtt CareersPageSectionContentTable.Arn

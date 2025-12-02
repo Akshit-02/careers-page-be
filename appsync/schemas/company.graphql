@@ -1,0 +1,49 @@
+enum ON_BOARDING_STEP_COMPLETED {
+  SIGNUP_COMPLETED
+  ON_BOARDING_COMPLETED
+}
+
+type Company @aws_cognito_user_pools @aws_api_key {
+  id: ID!
+  email: String!
+  logoUrl: String
+  name: String
+  slug: String
+  onBoardingStepCompleted: ON_BOARDING_STEP_COMPLETED
+  createdAt: AWSDateTime
+  updatedAt: AWSDateTime
+}
+
+input UpdateCompanyInput {
+  id: ID!
+  logoUrl: String
+  name: String
+  slug: String
+  onBoardingStepCompleted: ON_BOARDING_STEP_COMPLETED
+}
+
+type CompanyConnection @aws_cognito_user_pools {
+  items: [Company]
+  nextToken: String
+}
+
+type CareerPageSectionConnection @aws_api_key {
+  company: Company
+  jobs: [Job]
+  theme: ThemeSetting
+  sections: [CareerPageSection]
+}
+
+type Query {
+  getCompanyById(id: ID!): Company @aws_cognito_user_pools
+
+  getCompanyBySlug(slug: String!): CompanyConnection @aws_cognito_user_pools
+
+  getCareerPageBySlug(slug: String!): CareerPageSectionConnection
+    @aws_cognito_user_pools
+    @aws_api_key
+}
+
+type Mutation {
+  updateCompany(input: UpdateCompanyInput!): Company @aws_cognito_user_pools
+}

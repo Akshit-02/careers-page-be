@@ -1,0 +1,347 @@
+AWSTemplateFormatVersion: "2010-09-09"
+Transform: AWS::Serverless-2016-10-31
+Description: AppSync API for Instagram Automation
+
+Parameters:
+  Environment:
+    Type: String
+    Default: dev
+  StackName:
+    Type: String
+    Default: careers-page-dev
+  MediaAssetsBucketName:
+    Type: String
+    Description: Name of the S3 media assets bucket
+  LambdaRoleArn:
+    Type: String
+    Description: ARN of the Lambda execution role
+  CompanyUserPoolId:
+    Type: String
+    Description: Cognito User User Pool ID for API authentication
+  CompanyTableName:
+    Type: String
+    Description: Name of the DynamoDB Users table
+  CompanyTableArn:
+    Type: String
+    Description: ARN of the DynamoDB Users table
+  JobsTableName:
+    Type: String
+    Description: Name of the DynamoDB Jobs table
+  JobsTableArn:
+    Type: String
+    Description: ARN of the DynamoDB Jobs table
+  ThemeSettingsTableName:
+    Type: String
+    Description: Name of the DynamoDB Theme Settings table
+  ThemeSettingsTableArn:
+    Type: String
+    Description: ARN of the DynamoDB Theme Settings table
+  CareersPageSectionsTableName:
+    Type: String
+    Description: Name of the DynamoDB Careers Page Sections table
+  CareersPageSectionsTableArn:
+    Type: String
+    Description: ARN of the DynamoDB Careers Page Sections table
+  CareersPageSectionContentTableName:
+    Type: String
+    Description: Name of the DynamoDB Careers Page Section Content table
+  CareersPageSectionContentTableArn:
+    Type: String
+    Description: ARN of the DynamoDB Careers Page Section Content table
+
+Resources:
+  AppSyncLambdaInvokeRole:
+    Type: AWS::IAM::Role
+    Properties:
+      AssumeRolePolicyDocument:
+        Statement:
+          - Action: sts:AssumeRole
+            Effect: Allow
+            Principal:
+              Service: appsync.amazonaws.com
+        Version: "2012-10-17"
+      Policies:
+        - PolicyName: LambdaInvokePolicy
+          PolicyDocument:
+            Version: "2012-10-17"
+            Statement:
+              - Effect: Allow
+                Action:
+                  - lambda:InvokeFunction
+                Resource: "*"
+
+  DynamodbServiceRole:
+    Type: AWS::IAM::Role
+    Properties:
+      AssumeRolePolicyDocument:
+        Statement:
+          - Action: sts:AssumeRole
+            Effect: Allow
+            Principal:
+              Service: appsync.amazonaws.com
+        Version: "2012-10-17"
+      ManagedPolicyArns:
+        - arn:aws:iam::aws:policy/AmazonDynamoDBFullAccess
+    UpdateReplacePolicy: Delete
+    DeletionPolicy: Delete
+
+  AppsyncResolverLambdas:
+    Type: AWS::Serverless::Application
+    Properties:
+      Location: ./resolvers.yaml
+      Parameters:
+        Environment: !Ref Environment
+        StackName: !Ref StackName
+        MediaAssetsBucketName: !Ref MediaAssetsBucketName
+        LambdaRoleArn: !Ref LambdaRoleArn
+        CompanyTableName: !Ref CompanyTableName
+        JobsTableName: !Ref JobsTableName
+        ThemeSettingsTableName: !Ref ThemeSettingsTableName
+        CareersPageSectionsTableName: !Ref CareersPageSectionsTableName
+        CareersPageSectionContentTableName: !Ref CareersPageSectionContentTableName
+
+  GraphQLAPI:
+    Type: AWS::Serverless::GraphQLApi
+    Properties:
+      Name: !Sub "${StackName}-graphql-api"
+      SchemaUri: ./schema.graphql
+      Logging: false
+      Auth:
+        Type: API_KEY
+        Additional:
+          - Type: AMAZON_COGNITO_USER_POOLS
+            UserPool:
+              AwsRegion: !Ref AWS::Region
+              UserPoolId: !Ref CompanyUserPoolId
+              DefaultAction: ALLOW
+      ApiKeys:
+        AppSyncKey:
+          ApiKeyId: !Sub "${StackName}-api-key"
+      DataSources:
+        DynamoDb:
+          CompanyDataSource:
+            TableName: !Ref CompanyTableName
+            TableArn: !Ref CompanyTableArn
+            ServiceRoleArn: !GetAtt DynamodbServiceRole.Arn
+          JobsDataSource:
+            TableName: !Ref JobsTableName
+            TableArn: !Ref JobsTableArn
+            ServiceRoleArn: !GetAtt DynamodbServiceRole.Arn
+          ThemeSettingsDataSource:
+            TableName: !Ref ThemeSettingsTableName
+            TableArn: !Ref ThemeSettingsTableArn
+            ServiceRoleArn: !GetAtt DynamodbServiceRole.Arn
+          CareersPageSectionsDataSource:
+            TableName: !Ref CareersPageSectionsTableName
+            TableArn: !Ref CareersPageSectionsTableArn
+            ServiceRoleArn: !GetAtt DynamodbServiceRole.Arn
+          CareersPageSectionContentDataSource:
+            TableName: !Ref CareersPageSectionContentTableName
+            TableArn: !Ref CareersPageSectionContentTableArn
+            ServiceRoleArn: !GetAtt DynamodbServiceRole.Arn
+
+        Lambda:
+          CareersPageFunction:
+            FunctionArn: !GetAtt AppsyncResolverLambdas.Outputs.CareersPageFunctionArn
+            ServiceRoleArn: !GetAtt AppSyncLambdaInvokeRole.Arn
+
+      Functions:
+        getCompanyByIdFn:
+          Runtime:
+            Name: APPSYNC_JS
+            Version: 1.0.0
+          DataSource: CompanyDataSource
+          CodeUri: ./functions/crud/get.js
+        getCompanyBySlugFn:
+          Runtime:
+            Name: APPSYNC_JS
+            Version: 1.0.0
+          DataSource: CompanyDataSource
+          CodeUri: ./functions/company/getCompanyBySlug.js
+        updateCompanyFn:
+          Runtime:
+            Name: APPSYNC_JS
+            Version: 1.0.0
+          DataSource: CompanyDataSource
+          CodeUri: ./functions/crud/update.js
+
+        createJobFn:
+          Runtime:
+            Name: APPSYNC_JS
+            Version: 1.0.0
+          DataSource: JobsDataSource
+          CodeUri: ./functions/crud/create.js
+        updateJobFn:
+          Runtime:
+            Name: APPSYNC_JS
+            Version: 1.0.0
+          DataSource: JobsDataSource
+          CodeUri: ./functions/crud/update.js
+        getJobsByCompanyIdFn:
+          Runtime:
+            Name: APPSYNC_JS
+            Version: 1.0.0
+          DataSource: JobsDataSource
+          CodeUri: ./functions/job/getJobsByCompanyId.js
+
+        getThemeSettingByCompanyIdFn:
+          Runtime:
+            Name: APPSYNC_JS
+            Version: 1.0.0
+          DataSource: ThemeSettingsDataSource
+          CodeUri: ./functions/themeSettings/getThemeSettingByCompanyId.js
+        updateThemeSettingFn:
+          Runtime:
+            Name: APPSYNC_JS
+            Version: 1.0.0
+          DataSource: ThemeSettingsDataSource
+          CodeUri: ./functions/crud/update.js
+
+        getCareerPageSectionByCompanyIdFn:
+          Runtime:
+            Name: APPSYNC_JS
+            Version: 1.0.0
+          DataSource: CareersPageSectionsDataSource
+          CodeUri: ./functions/careerPageSection/getCareerPageSectionByCompanyId.js
+        createCareerPageSectionFn:
+          Runtime:
+            Name: APPSYNC_JS
+            Version: 1.0.0
+          DataSource: CareersPageSectionsDataSource
+          CodeUri: ./functions/crud/create.js
+        updateCareerPageSectionFn:
+          Runtime:
+            Name: APPSYNC_JS
+            Version: 1.0.0
+          DataSource: CareersPageSectionsDataSource
+          CodeUri: ./functions/crud/update.js
+
+        getCareerPageSectionContentBySectionIdFn:
+          Runtime:
+            Name: APPSYNC_JS
+            Version: 1.0.0
+          DataSource: CareersPageSectionContentDataSource
+          CodeUri: ./functions/careerPageSectionContent/getCareerPageSectionContentBySectionId.js
+        createCareerPageSectionContentFn:
+          Runtime:
+            Name: APPSYNC_JS
+            Version: 1.0.0
+          DataSource: CareersPageSectionContentDataSource
+          CodeUri: ./functions/crud/create.js
+        updateCareerPageSectionContentFn:
+          Runtime:
+            Name: APPSYNC_JS
+            Version: 1.0.0
+          DataSource: CareersPageSectionContentDataSource
+          CodeUri: ./functions/crud/update.js
+
+        getCareerPageBySlugFn:
+          Runtime:
+            Name: APPSYNC_JS
+            Version: 1.0.0
+          DataSource: CareersPageFunction
+          CodeUri: ./functions/company/getCareerPageBySlug.js
+
+      Resolvers:
+        Query:
+          getCompanyById:
+            Runtime:
+              Name: APPSYNC_JS
+              Version: 1.0.0
+            Pipeline:
+              - getCompanyByIdFn
+          getCompanyBySlug:
+            Runtime:
+              Name: APPSYNC_JS
+              Version: 1.0.0
+            Pipeline:
+              - getCompanyBySlugFn
+
+          getJobsByCompanyId:
+            Runtime:
+              Name: APPSYNC_JS
+              Version: 1.0.0
+            Pipeline:
+              - getJobsByCompanyIdFn
+
+          getThemeSettingByCompanyId:
+            Runtime:
+              Name: APPSYNC_JS
+              Version: 1.0.0
+            Pipeline:
+              - getThemeSettingByCompanyIdFn
+
+          getCareerPageSectionByCompanyId:
+            Runtime:
+              Name: APPSYNC_JS
+              Version: 1.0.0
+            Pipeline:
+              - getCareerPageSectionByCompanyIdFn
+
+          getCareerPageSectionContentBySectionId:
+            Runtime:
+              Name: APPSYNC_JS
+              Version: 1.0.0
+            Pipeline:
+              - getCareerPageSectionContentBySectionIdFn
+
+          getCareerPageBySlug:
+            Runtime:
+              Name: APPSYNC_JS
+              Version: 1.0.0
+            Pipeline:
+              - getCareerPageBySlugFn
+
+        Mutation:
+          updateCompany:
+            Runtime:
+              Name: APPSYNC_JS
+              Version: 1.0.0
+            Pipeline:
+              - updateCompanyFn
+
+          createJob:
+            Runtime:
+              Name: APPSYNC_JS
+              Version: 1.0.0
+            Pipeline:
+              - createJobFn
+          updateJob:
+            Runtime:
+              Name: APPSYNC_JS
+              Version: 1.0.0
+            Pipeline:
+              - updateJobFn
+
+          updateThemeSetting:
+            Runtime:
+              Name: APPSYNC_JS
+              Version: 1.0.0
+            Pipeline:
+              - updateThemeSettingFn
+
+          createCareerPageSection:
+            Runtime:
+              Name: APPSYNC_JS
+              Version: 1.0.0
+            Pipeline:
+              - createCareerPageSectionFn
+          updateCareerPageSection:
+            Runtime:
+              Name: APPSYNC_JS
+              Version: 1.0.0
+            Pipeline:
+              - updateCareerPageSectionFn
+
+          createCareerPageSectionContent:
+            Runtime:
+              Name: APPSYNC_JS
+              Version: 1.0.0
+            Pipeline:
+              - createCareerPageSectionContentFn
+          updateCareerPageSectionContent:
+            Runtime:
+              Name: APPSYNC_JS
+              Version: 1.0.0
+            Pipeline:
+              - updateCareerPageSectionContentFn

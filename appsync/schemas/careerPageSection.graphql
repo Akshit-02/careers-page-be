@@ -1,0 +1,42 @@
+enum SECTION_TYPE {
+  IMAGE_BANNER
+  IMAGE_TEXT
+  JOB_LIST
+}
+
+type CareerPageSection @aws_cognito_user_pools @aws_api_key {
+  id: ID!
+  companyId: ID!
+  type: SECTION_TYPE!
+  order: Int!
+  isArchived: Boolean
+  content: CareerPageSectionContent
+  createdAt: AWSDateTime
+  updatedAt: AWSDateTime
+}
+
+input CareerPageSectionInput {
+  id: ID
+  companyId: ID
+  type: SECTION_TYPE
+  order: Int!
+  isArchived: Boolean
+}
+
+type CareerPageSectionConnection @aws_cognito_user_pools {
+  items: [CareerPageSection]
+  nextToken: String
+}
+
+type Query {
+  getCareerPageSectionByCompanyId(companyId: ID!): CareerPageSectionConnection
+    @aws_cognito_user_pools
+}
+
+type Mutation {
+  createCareerPageSection(input: CareerPageSectionInput!): CareerPageSection
+    @aws_cognito_user_pools
+
+  updateCareerPageSection(input: CareerPageSectionInput!): CareerPageSection
+    @aws_cognito_user_pools
+}

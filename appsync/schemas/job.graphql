@@ -1,0 +1,90 @@
+enum WORK_POLICY {
+  REMOTE
+  HYBRID
+  ON_SITE
+}
+
+enum DEPARTMENT {
+  ENGINEERING
+  MARKETING
+  SALES
+}
+
+enum EMPLOYMENT_TYPE {
+  FULL_TIME
+  PART_TIME
+  CONTRACT
+  INTERNSHIP
+}
+
+enum EXPERIENCE_LEVEL {
+  JUNIOR_LEVEL
+  MID_LEVEL
+  SENIOR_LEVEL
+}
+
+enum CURRENCY {
+  USD
+  AED
+  INR
+}
+
+type Job @aws_cognito_user_pools @aws_api_key {
+  id: ID!
+  companyId: ID!
+  title: String!
+  workPolicy: WORK_POLICY
+  location: String
+  department: DEPARTMENT
+  employmentType: EMPLOYMENT_TYPE
+  experienceLevel: EXPERIENCE_LEVEL
+  minSalary: Float
+  maxSalary: Float
+  currency: CURRENCY
+  isActive: Boolean
+  createdAt: AWSDateTime
+  updatedAt: AWSDateTime
+}
+
+input CreateJobInput {
+  companyId: ID!
+  title: String!
+  workPolicy: WORK_POLICY
+  location: String
+  department: DEPARTMENT
+  employmentType: EMPLOYMENT_TYPE
+  experienceLevel: EXPERIENCE_LEVEL
+  minSalary: Float
+  maxSalary: Float
+  currency: CURRENCY
+  isActive: Boolean
+}
+
+input UpdateJobInput {
+  id: ID!
+  title: String
+  workPolicy: WORK_POLICY
+  location: String
+  department: DEPARTMENT
+  employmentType: EMPLOYMENT_TYPE
+  experienceLevel: EXPERIENCE_LEVEL
+  minSalary: Float
+  maxSalary: Float
+  currency: CURRENCY
+  isActive: Boolean
+}
+
+type JobConnection @aws_cognito_user_pools {
+  items: [Job]
+  nextToken: String
+}
+
+type Query {
+  getJobsByCompanyId(companyId: ID!): JobConnection @aws_cognito_user_pools
+}
+
+type Mutation {
+  createJob(input: CreateJobInput!): Job @aws_cognito_user_pools
+
+  updateJob(input: UpdateJobInput!): Job @aws_cognito_user_pools
+}

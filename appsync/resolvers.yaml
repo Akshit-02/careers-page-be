@@ -1,0 +1,57 @@
+AWSTemplateFormatVersion: "2010-09-09"
+Transform: AWS::Serverless-2016-10-31
+Description: AppSync API resolvers for Instagram Automation
+
+Parameters:
+  Environment:
+    Type: String
+    Default: dev
+  StackName:
+    Type: String
+    Default: careers-page-dev
+  MediaAssetsBucketName:
+    Type: String
+    Description: Name of the S3 media assets bucket
+  LambdaRoleArn:
+    Type: String
+    Description: Lambda execution role ARN
+  CompanyTableName:
+    Type: String
+    Description: DynamoDB Company table name
+  JobsTableName:
+    Type: String
+    Description: DynamoDB Jobs table name
+  ThemeSettingsTableName:
+    Type: String
+    Description: DynamoDB Theme Settings table name
+  CareersPageSectionsTableName:
+    Type: String
+    Description: DynamoDB Careers Page Sections table name
+  CareersPageSectionContentTableName:
+    Type: String
+    Description: DynamoDB Careers Page Section Content table name
+
+Resources:
+  CareersPageFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      FunctionName: !Sub "${StackName}-careers-page"
+      CodeUri: handlers/careersPage
+      Handler: index.handler
+      Role: !Ref LambdaRoleArn
+      Runtime: nodejs22.x
+      Timeout: 900
+      Environment:
+        Variables:
+          ENVIRONMENT: !Ref Environment
+          S3_BUCKET_NAME: !Ref MediaAssetsBucketName
+          COMPANY_TABLE_NAME: !Ref CompanyTableName
+          JOBS_TABLE_NAME: !Ref JobsTableName
+          THEME_SETTINGS_TABLE_NAME: !Ref ThemeSettingsTableName
+          CAREERS_PAGE_SECTIONS_TABLE_NAME: !Ref CareersPageSectionsTableName
+          CAREERS_PAGE_SECTION_CONTENT_TABLE_NAME: !Ref CareersPageSectionContentTableName
+
+Outputs:
+  CareersPageFunctionArn:
+    Description: "ARN of the Careers Page function"
+    Value: !GetAtt CareersPageFunction.Arn

@@ -1,0 +1,33 @@
+type ThemeSetting @aws_cognito_user_pools @aws_api_key {
+  id: ID!
+  companyId: ID!
+  primaryColor: String
+  secondaryColor: String
+  textColor: String
+  backgroundColor: String
+  createdAt: AWSDateTime
+  updatedAt: AWSDateTime
+}
+
+input UpdateThemeSettingInput {
+  id: ID!
+  primaryColor: String
+  secondaryColor: String
+  textColor: String
+  backgroundColor: String
+}
+
+type ThemeSettingConnection @aws_cognito_user_pools {
+  items: [ThemeSetting]
+  nextToken: String
+}
+
+type Query {
+  getThemeSettingByCompanyId(companyId: ID!): ThemeSettingConnection
+    @aws_cognito_user_pools
+}
+
+type Mutation {
+  updateThemeSetting(input: UpdateThemeSettingInput!): ThemeSetting
+    @aws_cognito_user_pools
+}

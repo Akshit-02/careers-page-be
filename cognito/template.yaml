@@ -1,0 +1,177 @@
+AWSTemplateFormatVersion: "2010-09-09"
+Transform: AWS::Serverless-2016-10-31
+Description: Cognito Authentication for Careers Page Backend
+
+Parameters:
+  Environment:
+    Type: String
+    Default: dev
+  StackName:
+    Type: String
+    Default: careers-page-dev
+  LambdaRoleArn:
+    Type: String
+    Description: ARN of the Lambda execution role
+  CompanyTableName:
+    Type: String
+    Description: Name of the DynamoDB Company table
+  ThemeSettingsTableName:
+    Type: String
+    Description: Name of the DynamoDB ThemeSettings table
+  CareersPageSectionsTableName:
+    Type: String
+    Description: Name of the DynamoDB CareersPageSections table
+  CareersPageSectionContentTableName:
+    Type: String
+    Description: Name of the DynamoDB CareersPageSectionContent table
+
+Globals:
+  Function:
+    Runtime: nodejs22.x
+    Timeout: 900
+    Environment:
+      Variables:
+        ENVIRONMENT: !Ref Environment
+        STACK_NAME: !Ref StackName
+        COMPANY_TABLE: !Ref CompanyTableName
+        THEME_SETTINGS_TABLE: !Ref ThemeSettingsTableName
+        CAREERS_PAGE_SECTIONS_TABLE: !Ref CareersPageSectionsTableName
+        CAREERS_PAGE_SECTION_CONTENT_TABLE: !Ref CareersPageSectionContentTableName
+
+Resources:
+  CompanyPreSignupFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      CodeUri: functions/company/pre-signup/
+      FunctionName: !Sub "${StackName}-company-pre-signup"
+      Handler: index.handler
+      Role: !Ref LambdaRoleArn
+
+  CompanyPostConfirmationFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      CodeUri: functions/company/post-confirmation/
+      FunctionName: !Sub "${StackName}-company-post-confirmation"
+      Handler: index.handler
+      Role: !Ref LambdaRoleArn
+
+  CompanyPreSignupPermission:
+    Type: AWS::Lambda::Permission
+    Properties:
+      Action: lambda:InvokeFunction
+      FunctionName: !GetAtt CompanyPreSignupFunction.Arn
+      Principal: cognito-idp.amazonaws.com
+      SourceArn: !GetAtt CompanyCognitoUserPool.Arn
+
+  CompanyPostConfirmationPermission:
+    Type: AWS::Lambda::Permission
+    Properties:
+      Action: lambda:InvokeFunction
+      FunctionName: !GetAtt CompanyPostConfirmationFunction.Arn
+      Principal: cognito-idp.amazonaws.com
+      SourceArn: !GetAtt CompanyCognitoUserPool.Arn
+
+  CompanyCognitoUserPool:
+    Type: AWS::Cognito::UserPool
+    Properties:
+      UserPoolName: !Sub "${StackName}-company-user-pool"
+      AdminCreateUserConfig:
+        AllowAdminCreateUserOnly: false
+      AutoVerifiedAttributes:
+        - email
+      UsernameAttributes:
+        - email
+      Policies:
+        PasswordPolicy:
+          MinimumLength: 8
+          RequireLowercase: true
+          RequireNumbers: true
+          RequireSymbols: true
+          RequireUppercase: true
+      Schema:
+        - Name: email
+          AttributeDataType: String
+          Mutable: true
+          Required: true
+        - Name: phone_number
+          AttributeDataType: String
+          Mutable: true
+          Required: false
+      LambdaConfig:
+        PreSignUp: !GetAtt CompanyPreSignupFunction.Arn
+        PostConfirmation: !GetAtt CompanyPostConfirmationFunction.Arn
+
+  CompanyCognitoUserPoolClient:
+    Type: AWS::Cognito::UserPoolClient
+    Properties:
+      ClientName: !Sub "${StackName}-company-user-pool-client"
+      UserPoolId: !Ref CompanyCognitoUserPool
+      ExplicitAuthFlows:
+        - ALLOW_USER_SRP_AUTH
+        - ALLOW_REFRESH_TOKEN_AUTH
+      PreventUserExistenceErrors: ENABLED
+      GenerateSecret: false
+
+  CognitoIdentityPool:
+    Type: AWS::Cognito::IdentityPool
+    Properties:
+      IdentityPoolName: !Sub "${StackName}-identity-pool"
+      AllowUnauthenticatedIdentities: true
+      CognitoIdentityProviders:
+        - ClientId: !Ref CompanyCognitoUserPoolClient
+          ProviderName: !GetAtt CompanyCognitoUserPool.ProviderName
+          ServerSideTokenCheck: true
+
+  CognitoAuthenticatedRole:
+    Type: AWS::IAM::Role
+    Properties:
+      RoleName: !Sub "${StackName}-cognito-authenticated-role"
+      AssumeRolePolicyDocument:
+        Version: "2012-10-17"
+        Statement:
+          - Effect: Allow
+            Principal:
+              Federated: cognito-identity.amazonaws.com
+            Action: sts:AssumeRoleWithWebIdentity
+            Condition:
+              StringEquals:
+                cognito-identity.amazonaws.com:aud: !Ref CognitoIdentityPool
+              ForAnyValue:StringLike:
+                cognito-identity.amazonaws.com:amr: authenticated
+      ManagedPolicyArns:
+        - arn:aws:iam::aws:policy/AmazonS3FullAccess
+
+  CognitoUnauthenticatedRole:
+    Type: AWS::IAM::Role
+    Properties:
+      RoleName: !Sub "${StackName}-cognito-unauthenticated-role"
+      AssumeRolePolicyDocument:
+        Version: "2012-10-17"
+        Statement:
+          - Effect: Allow
+            Principal:
+              Federated: cognito-identity.amazonaws.com
+            Action: sts:AssumeRoleWithWebIdentity
+            Condition:
+              StringEquals:
+                cognito-identity.amazonaws.com:aud: !Ref CognitoIdentityPool
+              ForAnyValue:StringLike:
+                cognito-identity.amazonaws.com:amr: unauthenticated
+      ManagedPolicyArns:
+        - arn:aws:iam::aws:policy/AmazonS3ReadOnlyAccess
+
+  CognitoIdentityPoolRoleAttachment:
+    Type: AWS::Cognito::IdentityPoolRoleAttachment
+    Properties:
+      IdentityPoolId: !Ref CognitoIdentityPool
+      Roles:
+        authenticated: !GetAtt CognitoAuthenticatedRole.Arn
+        unauthenticated: !GetAtt CognitoUnauthenticatedRole.Arn
+
+Outputs:
+  CompanyUserPoolId:
+    Description: "ID of the Company Cognito User Pool"
+    Value: !Ref CompanyCognitoUserPool
+  CompanyUserPoolClientId:
+    Description: "ID of the Company Cognito User Pool Client"
+    Value: !Ref CompanyCognitoUserPoolClient

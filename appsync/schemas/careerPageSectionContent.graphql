@@ -1,0 +1,67 @@
+type CareerPageSectionContent @aws_cognito_user_pools @aws_api_key {
+  id: ID!
+  sectionId: ID!
+  title: String
+  description: String
+  text: String
+  buttonText: String
+  buttonLink: String
+  imageUrl: String
+  createdAt: AWSDateTime
+  updatedAt: AWSDateTime
+}
+
+type CareerPageSectionCardContent @aws_cognito_user_pools {
+  title: String
+  description: String
+  imageUrl: String
+}
+
+type CareerPageSectionContentConnection @aws_cognito_user_pools {
+  items: [CareerPageSectionContent]
+  nextToken: String
+}
+
+input CareerPageSectionCardContentInput {
+  title: String
+  description: String
+  imageUrl: String
+}
+
+input CareerPageSectionContentInput {
+  id: ID!
+  sectionId: ID!
+  title: String
+  description: String
+  text: String
+  buttonText: String
+  buttonLink: String
+  imageUrl: String
+}
+
+input CareerPageSectionContentInput {
+  id: ID
+  sectionId: ID
+  title: String
+  description: String
+  text: String
+  buttonText: String
+  buttonLink: String
+  imageUrl: String
+}
+
+type Query {
+  getCareerPageSectionContentBySectionId(
+    sectionId: ID!
+  ): CareerPageSectionContentConnection @aws_cognito_user_pools
+}
+
+type Mutation {
+  createCareerPageSectionContent(
+    input: CareerPageSectionContentInput!
+  ): CareerPageSectionContent @aws_cognito_user_pools
+
+  updateCareerPageSectionContent(
+    input: CareerPageSectionContentInput!
+  ): CareerPageSectionContent @aws_cognito_user_pools
+}

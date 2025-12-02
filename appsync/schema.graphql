@@ -1,0 +1,234 @@
+enum SECTION_TYPE {
+  IMAGE_BANNER
+  IMAGE_TEXT
+  JOB_LIST
+}
+
+type CareerPageSection @aws_cognito_user_pools @aws_api_key {
+  id: ID!
+  companyId: ID!
+  type: SECTION_TYPE!
+  order: Int!
+  isArchived: Boolean
+  content: CareerPageSectionContent
+  createdAt: AWSDateTime
+  updatedAt: AWSDateTime
+}
+
+input CareerPageSectionInput {
+  id: ID
+  companyId: ID
+  type: SECTION_TYPE
+  order: Int!
+  isArchived: Boolean
+}
+
+type CareerPageSectionConnection @aws_cognito_user_pools @aws_api_key {
+  items: [CareerPageSection]
+  nextToken: String
+  company: Company
+  jobs: [Job]
+  theme: ThemeSetting
+  sections: [CareerPageSection]
+}
+
+type Query {
+  getCareerPageSectionByCompanyId(companyId: ID!): CareerPageSectionConnection @aws_cognito_user_pools
+  getCareerPageSectionContentBySectionId(sectionId: ID!): CareerPageSectionContentConnection @aws_cognito_user_pools
+  getCompanyById(id: ID!): Company @aws_cognito_user_pools
+  getCompanyBySlug(slug: String!): CompanyConnection @aws_cognito_user_pools
+  getCareerPageBySlug(slug: String!): CareerPageSectionConnection @aws_cognito_user_pools @aws_api_key
+  getJobsByCompanyId(companyId: ID!): JobConnection @aws_cognito_user_pools
+  getThemeSettingByCompanyId(companyId: ID!): ThemeSettingConnection @aws_cognito_user_pools
+}
+
+type Mutation {
+  createCareerPageSection(input: CareerPageSectionInput!): CareerPageSection @aws_cognito_user_pools
+  updateCareerPageSection(input: CareerPageSectionInput!): CareerPageSection @aws_cognito_user_pools
+  createCareerPageSectionContent(input: CareerPageSectionContentInput!): CareerPageSectionContent @aws_cognito_user_pools
+  updateCareerPageSectionContent(input: CareerPageSectionContentInput!): CareerPageSectionContent @aws_cognito_user_pools
+  updateCompany(input: UpdateCompanyInput!): Company @aws_cognito_user_pools
+  createJob(input: CreateJobInput!): Job @aws_cognito_user_pools
+  updateJob(input: UpdateJobInput!): Job @aws_cognito_user_pools
+  updateThemeSetting(input: UpdateThemeSettingInput!): ThemeSetting @aws_cognito_user_pools
+}
+
+type CareerPageSectionContent @aws_cognito_user_pools @aws_api_key {
+  id: ID!
+  sectionId: ID!
+  title: String
+  description: String
+  text: String
+  buttonText: String
+  buttonLink: String
+  imageUrl: String
+  createdAt: AWSDateTime
+  updatedAt: AWSDateTime
+}
+
+type CareerPageSectionCardContent @aws_cognito_user_pools {
+  title: String
+  description: String
+  imageUrl: String
+}
+
+type CareerPageSectionContentConnection @aws_cognito_user_pools {
+  items: [CareerPageSectionContent]
+  nextToken: String
+}
+
+input CareerPageSectionCardContentInput {
+  title: String
+  description: String
+  imageUrl: String
+}
+
+input CareerPageSectionContentInput {
+  id: ID!
+  sectionId: ID!
+  title: String
+  description: String
+  text: String
+  buttonText: String
+  buttonLink: String
+  imageUrl: String
+}
+
+enum ON_BOARDING_STEP_COMPLETED {
+  SIGNUP_COMPLETED
+  ON_BOARDING_COMPLETED
+}
+
+type Company @aws_cognito_user_pools @aws_api_key {
+  id: ID!
+  email: String!
+  logoUrl: String
+  name: String
+  slug: String
+  onBoardingStepCompleted: ON_BOARDING_STEP_COMPLETED
+  createdAt: AWSDateTime
+  updatedAt: AWSDateTime
+}
+
+input UpdateCompanyInput {
+  id: ID!
+  logoUrl: String
+  name: String
+  slug: String
+  onBoardingStepCompleted: ON_BOARDING_STEP_COMPLETED
+}
+
+type CompanyConnection @aws_cognito_user_pools {
+  items: [Company]
+  nextToken: String
+}
+
+enum WORK_POLICY {
+  REMOTE
+  HYBRID
+  ON_SITE
+}
+
+enum DEPARTMENT {
+  ENGINEERING
+  MARKETING
+  SALES
+}
+
+enum EMPLOYMENT_TYPE {
+  FULL_TIME
+  PART_TIME
+  CONTRACT
+  INTERNSHIP
+}
+
+enum EXPERIENCE_LEVEL {
+  JUNIOR_LEVEL
+  MID_LEVEL
+  SENIOR_LEVEL
+}
+
+enum CURRENCY {
+  USD
+  AED
+  INR
+}
+
+type Job @aws_cognito_user_pools @aws_api_key {
+  id: ID!
+  companyId: ID!
+  title: String!
+  workPolicy: WORK_POLICY
+  location: String
+  department: DEPARTMENT
+  employmentType: EMPLOYMENT_TYPE
+  experienceLevel: EXPERIENCE_LEVEL
+  minSalary: Float
+  maxSalary: Float
+  currency: CURRENCY
+  isActive: Boolean
+  createdAt: AWSDateTime
+  updatedAt: AWSDateTime
+}
+
+input CreateJobInput {
+  companyId: ID!
+  title: String!
+  workPolicy: WORK_POLICY
+  location: String
+  department: DEPARTMENT
+  employmentType: EMPLOYMENT_TYPE
+  experienceLevel: EXPERIENCE_LEVEL
+  minSalary: Float
+  maxSalary: Float
+  currency: CURRENCY
+  isActive: Boolean
+}
+
+input UpdateJobInput {
+  id: ID!
+  title: String
+  workPolicy: WORK_POLICY
+  location: String
+  department: DEPARTMENT
+  employmentType: EMPLOYMENT_TYPE
+  experienceLevel: EXPERIENCE_LEVEL
+  minSalary: Float
+  maxSalary: Float
+  currency: CURRENCY
+  isActive: Boolean
+}
+
+type JobConnection @aws_cognito_user_pools {
+  items: [Job]
+  nextToken: String
+}
+
+type ThemeSetting @aws_cognito_user_pools @aws_api_key {
+  id: ID!
+  companyId: ID!
+  primaryColor: String
+  secondaryColor: String
+  textColor: String
+  backgroundColor: String
+  createdAt: AWSDateTime
+  updatedAt: AWSDateTime
+}
+
+input UpdateThemeSettingInput {
+  id: ID!
+  primaryColor: String
+  secondaryColor: String
+  textColor: String
+  backgroundColor: String
+}
+
+type ThemeSettingConnection @aws_cognito_user_pools {
+  items: [ThemeSetting]
+  nextToken: String
+}
+
+schema {
+  query: Query
+  mutation: Mutation
+}
