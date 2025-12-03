@@ -11,8 +11,10 @@ export const getCareerPageSectionsByCompanyId = async (companyId) => {
     TableName: CAREERS_PAGE_SECTIONS_TABLE_NAME,
     IndexName: "careersPageSectionsByCompanyId",
     KeyConditionExpression: "companyId = :companyId",
+    FilterExpression: "isArchived = :isArchived",
     ExpressionAttributeValues: {
       ":companyId": companyId,
+      ":isArchived": false,
     },
     ScanIndexForward: true,
   };

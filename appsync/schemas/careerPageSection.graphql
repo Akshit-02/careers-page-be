@@ -19,7 +19,7 @@ input CareerPageSectionInput {
   id: ID
   companyId: ID
   type: SECTION_TYPE
-  order: Int!
+  order: Int
   isArchived: Boolean
 }
 
